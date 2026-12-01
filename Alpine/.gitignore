@@ -1,0 +1,35 @@
+
+# Java build files
+target/
+build/
+*.jar
+*.war
+*.class
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Docker files
+*.log
+docker-compose.override.yml
+
+# IDE files
+.idea/
+.vscode/
+*.iml
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Temporary files
+*.tmp
+*.bak
+*.swp
+
+# Secrets and credentials
+*.pem
+*.key
+secrets/

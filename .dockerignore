@@ -1,0 +1,40 @@
+
+# Git files
+.git
+.gitignore
+.gitattributes
+
+# IDE files
+.idea/
+.vscode/
+*.iml
+
+# Java build files
+target/
+build/
+*.class
+
+# Logs
+*.log
+logs/
+
+# Environment files
+.env
+.env.*
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Documentation
+README.md
+*.md
+
+# Temporary files
+*.tmp
+*.bak
+*.swp
+
+# Docker files not required in build context
+docker-compose.yml
+docker-compose.override.yml
