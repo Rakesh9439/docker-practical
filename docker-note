@@ -1,1 +1,183 @@
+1. Project Structure
+------------------------------------------
+
+docker-volume-project/
+│
+├── Dockerfile
+├── index.html
+└── docker-compose.yml
+--------------------------------------------
+
+
+2. Create Dockerfile
+-----------------------------------------------------
+FROM nginx:alpine
+
+# Copy application files
+COPY index.html /usr/share/nginx/html/index.html
+
+# Create data directory
+RUN mkdir -p /app/data
+
+# Declare volume
+VOLUME ["/app/data"]
+
+# Expose application port
+EXPOSE 80
+
+# Start Nginx
+CMD ["nginx", "-g", "daemon off;"]
+--------------------------------------------------------------
+
+
+
+
+////----------Dockerfile Explanation------------------//////////////
+
+-------Instruction	Explanation-----------------------
+FROM	        Base image
+COPY	        Copy HTML file
+RUN	          Create directory
+VOLUME	      Declare persistent storage mount point
+EXPOSE	      Application port
+CMD	          Start Nginx server
+
+
+------------------------------------------------------------------
+
+
+3. Create index.html
+-----------------------
+
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Docker Volume</title>
+</head>
+<body>
+    <h1>Welcome to Docker Volume Project</h1>
+    <p>Data persistence using Docker Volume.</p>
+</body>
+</html>
+---------------------------------------------------------
+
+
+4. Build Docker Image
+--------------------------------------
+docker build -t nginx-volume:v1 .
+
+
+Check image:
+docker images
+
+----------------------------------------------------------
+
+5. Create Docker Volume
+--------------------------------------------
+
+docker volume create nginx-data
+
+
+Verify:
+docker volume ls
+
+-----------------------------------------
+
+
+6. Run Container with Volume
+--------------------------------------------
+docker run -d \
+  --name nginx-container \
+  -p 8080:80 \
+  -v nginx-data:/app/data \
+  nginx-volume:v1
+----------------------------------------------------
+
+
+Explanation:
+- -d = Run in background.
+- --name = Container name.
+- -p 8080:80 = Host port to container port.
+- -v = Mount volume.
+- nginx-data = Volume name.
+- /app/data = Container mount point.
+---------------------------------------------------
+
+7. Test Volume Persistence
+--------------------------------------------
+Create a file inside the container:
+
+docker exec nginx-container sh -c \
+'echo "Docker Volume Working" > /app/data/test.txt'
+
+
+Read file:
+docker exec nginx-container cat /app/data/test.txt
+
+
+Output:
+Docker Volume Working
+
+
+Delete container:
+docker rm -f nginx-container
+
+
+Create a new container using the same volume:
+
+docker run -d \
+  --name nginx-new \
+  -p 8081:80 \
+  -v nginx-data:/app/data \
+  nginx-volume:v1
+
+
+Verify old data:
+docker exec nginx-new cat /app/data/test.txt
+
+
+Data persists successfully!
+
+-------------------------------------------------------------------
+
+8. Docker Compose Alternative
+--------------------------------------------------
+You can also manage the container and volume through Docker Compose.
+
+services:
+  nginx:
+    build: .
+    container_name: nginx-container
+    ports:
+      - "8080:80"
+    volumes:
+      - nginx-data:/app/data
+
+volumes:
+  nginx-data:
+
+
+
+Run:
+docker compose up -d --build
+
+
+Stop and remove container:
+docker compose down
+
+
+The named volume remains because we did not use -v.
+
+-------------------------------------------------------
+
+
+9. Important Interview Concept
+-----------------------------------------------
+What is the difference between Dockerfile VOLUME and Docker run -v?
+- VOLUME in Dockerfile declares a mount point.
+- -v in docker run explicitly attaches a volume to that mount point.
+- For predictable persistence, create a named volume and attach it using -v.
+
+
 
