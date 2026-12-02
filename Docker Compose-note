@@ -1,1 +1,292 @@
+Docker Compose Explained
+---------------------------------------------
 
+Docker Compose is a tool used to define, configure, and run multiple Docker containers using a single YAML file (docker-compose.yml).
+
+In simple words:
+
+Instead of running multiple docker run commands separately, we can manage all containers using one configuration file.
+
+For example, in a Java Spring Boot application, we may need:
+
+1. Spring Boot Application
+2. MySQL Database
+3. Redis Cache
+4. Docker Network
+5. Docker Volume
+Docker Compose helps manage all these services together.
+
+
+-----------------------------------------------------------------------
+
+1. Docker Compose Architecture
+-------------------------------------------------------
+
+How it works:
+
+- Docker Compose reads the YAML file.
+- Creates the required network.
+- Creates persistent volumes.
+- Builds or pulls Docker images.
+- Creates and starts containers.
+- Connects containers through the configured network.
+
+------------------------------------------------------------------
+
+2. Why do we use Docker Compose?
+----------------------------------------------------
+
+Without Docker Compose	               With Docker Compose
+-------------------------------------------------------------------------
+Multiple docker run commands	          Single YAML file
+Manual network creation	                Automatic network creation
+Manual volume configuration	            Volume configuration in YAML
+Difficult management	                  Easy management
+More commands	                          One command to start services
+
+-----------------------------------------------------------------------------------------
+
+3. Docker Compose Project Structure
+------------------------------------------------------------
+Let's create a practical Spring Boot + MySQL project.
+
+springboot-compose/
+│
+├── Dockerfile
+├── docker-compose.yml
+├── .dockerignore
+│
+├── pom.xml
+│
+└── src/
+    └── main/
+        └── java/
+
+-----------------------------------------------------------------------
+
+
+4. Create Dockerfile
+-------------------------------------------------------------
+This Dockerfile runs our Spring Boot application.
+
+
+# Stage 1: Build
+FROM maven:3.9.9-eclipse-temurin-17 AS build
+
+WORKDIR /app
+
+COPY pom.xml .
+COPY src ./src
+
+RUN mvn clean package -DskipTests
+
+
+# Stage 2: Runtime
+FROM eclipse-temurin:17-jre-alpine
+
+WORKDIR /app
+
+COPY --from=build /app/target/*.jar app.jar
+
+EXPOSE 8080
+
+ENTRYPOINT ["java", "-jar", "app.jar"]
+
+------------------------------------------------------
+
+Explanation:
+- First stage builds the Java application.
+- Second stage runs the generated JAR.
+- Multi-stage build reduces unnecessary build tools in the final image.
+
+
+-------------------------------------------------------------------------------
+
+5. Create docker-compose.yml
+-----------------------------------------
+This is the main configuration file.
+
+
+services:
+
+  # Spring Boot Application
+  app:
+    build: .
+    container_name: springboot-app
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/mydb
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: root123
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - app-network
+
+  # MySQL Database
+  mysql:
+    image: mysql:8
+    container_name: mysql-db
+    environment:
+      MYSQL_ROOT_PASSWORD: root123
+      MYSQL_DATABASE: mydb
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot123"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - app-network
+
+# Docker Volume
+volumes:
+  mysql-data:
+
+# Docker Network
+networks:
+  app-network:
+    driver: bridge
+
+
+-----------------------------------------------------------------------------------------
+
+
+6. Understand docker-compose.yml
+--------------------------------------------------------------
+
+Keyword	                     Explanation
+-----------------------------------------------------------
+services	                  Defines application services
+app	                        Spring Boot service
+mysql	                      Database service
+build: .	                  Builds image using Dockerfile
+image	                      Uses an existing Docker image
+container_name	            Assigns container name
+ports	                      Maps host and container ports
+environment	                Sets environment variables
+depends_on	                Defines service startup dependency
+volumes	                    Persistent storage
+networks	                  Container communication
+healthcheck	                Checks service health
+
+
+
+-----------------------------------------------------------------------------
+
+7. Docker Compose Commands
+----------------------------------------------
+Step 1: Check Docker Compose version
+docker compose version
+
+
+Step 2: Validate YAML configuration
+docker compose config
+
+
+Step 3: Build images
+docker compose build
+
+
+Step 4: Start containers
+docker compose up -d
+
+
+Step 5: Check running containers
+docker compose ps
+
+
+Step 6: Check logs
+docker compose logs
+
+
+For a particular service:
+docker compose logs app
+
+
+Step 7: Stop containers
+docker compose stop
+
+
+Step 8: Start again
+docker compose start
+
+
+Step 9: Stop and remove containers
+docker compose down
+
+
+Step 10: Remove containers and volumes
+docker compose down -v
+
+
+
+----------------------------------------------------------------------------------------------
+
+
+
+
+11. Interview Questions
+Q1. What is Docker Compose?
+
+Docker Compose is a tool for defining and running multi-container Docker applications using YAML configuration.
+
+Q2. What is docker-compose.yml?
+
+It is a YAML file used to define services, networks, volumes, ports, and environment variables.
+
+Q3. Difference between docker compose up and docker compose down?
+- up: Creates and starts services.
+- down: Stops and removes containers and Compose-created networks.
+Q4. What is the difference between build and image?
+- build: Builds an image using a Dockerfile.
+- image: Specifies an existing image to use or an image name to pull/build/tag.
+Q5. What is depends_on?
+
+It defines dependencies between services and can control startup ordering and health-check conditions.
+
+Q6. What happens to volume data after docker compose down?
+
+Named volumes are preserved unless you explicitly use docker compose down -v.
+
+Q7. How do containers communicate in Docker Compose?
+
+They communicate using service names through the Compose network.
+
+12. Practical Commands – Quick Revision
+Docker Compose command cheat sheet
+docker compose up -d
+Start all services
+ Copy
+
+docker compose down
+Stop and remove containers
+ Copy
+
+docker compose ps
+List services and status
+ Copy
+
+docker compose logs -f
+Follow logs
+ Copy
+
+docker compose build
+Build images
+ Copy
+
+docker compose restart
+Restart services
+ Copy
+
+docker compose exec app sh
+Enter application container
+ Copy
+
+docker compose config
+Validate configuration
