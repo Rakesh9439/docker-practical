@@ -1,1 +1,148 @@
+Docker Multi-Stage Build Explained
+------------------------------------------
+
+Docker Multi-Stage Build is a technique used to create smaller, lightweight, and more secure Docker images by using multiple FROM instructions in a single Dockerfile.
+
+In simple words:
+...................
+We use one stage to build the application and another stage to run the application.
+
+
+1. Project Structure
+-------------------------------
+
+springboot-app/
+│
+├── src/
+│   └── main/
+│       └── java/
+│
+├── pom.xml
+└── Dockerfile
+
+------------------------------------------
+
+
+2. Dockerfile Multi-Stage Build (Java + Maven)
+-------------------------------------------------------
+
+
+# Stage 1: Build Application
+FROM maven:3.9.9-eclipse-temurin-17 AS build
+
+# Set working directory
+WORKDIR /app
+
+# Copy pom.xml
+COPY pom.xml .
+
+# Download dependencies
+RUN mvn dependency:go-offline
+
+# Copy source code
+COPY src ./src
+
+# Build application
+RUN mvn clean package -DskipTests
+
+
+# Stage 2: Runtime Application
+FROM eclipse-temurin:17-jre-alpine
+
+# Set working directory
+WORKDIR /app
+
+# Copy JAR from build stage
+COPY --from=build /app/target/*.jar app.jar
+
+# Expose application port
+EXPOSE 8080
+
+# Start application
+ENTRYPOINT ["java", "-jar", "app.jar"]
+
+
+
+---------------------------------------------------------
+
+
+3. Explanation of Each Instruction
+-------------------------------------------
+
+Instruction	                                  Explanation
+--------------------------------------------------------------------------
+
+FROM	                                  Defines base image
+----------------------------------------------------------------------------
+AS                                      build	Gives a name to build stage
+---------------------------------------------------------------------------------------
+WORKDIR	                                Sets working directory
+----------------------------------------------------------------------------
+COPY	                                  Copies files into image
+----------------------------------------------------------------------------------
+RUN                                   	Executes build commands
+------------------------------------------------------------------------------
+mvn                                     clean package	Builds executable JAR
+-----------------------------------------------------------------------------------------
+FROM	                                  Starts second stage
+---------------------------------------------------------------------
+COPY                                    --from=build	Copies JAR from first stage
+-----------------------------------------------------------------------------
+EXPOSE	                                Documents application port
+--------------------------------------------------------------------------
+ENTRYPOINT	                            Starts Java application
+-------------------------------------------------------------------------------
+
+
+Important: COPY --from=build copies the generated JAR from the first stage into the second stage.
+
+
+----------------------------------------------------------------------------------------------------------------------
+
+
+6. Build Docker Image
+----------------------------------
+docker build -t springboot-app:v1 .
+
+
+Check images:
+docker images
+
+---------------------------------------
+
+
+7. Run Docker Container
+----------------------------------------
+docker run -d \
+  --name springboot-container \
+  -p 8080:8080 \
+  springboot-app:v1
+
+
+Check running container:
+docker ps
+
+
+Check logs:
+docker logs springboot-container
+
+---------------------------------------------
+
+8. Verify Application
+--------------------------------------------
+Open in browser:
+http://localhost:8080
+
+
+
+Your Spring Boot application should be accessible if the application has a working endpoint at /.
+
+
+-----------------------------------------------------------------------------------------
+
+
+
+
+
+
 
